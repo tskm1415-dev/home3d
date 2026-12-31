@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>우리집 둘러보기</title><style id="gs">
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#1d1b19;color:#f6f2ec;font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:100%;max-width:380px}h1{font-size:28px;line-height:1.25;margin:0 0 18px}label{display:block;margin-bottom:6px}input{width:100%;height:50px;font:inherit;font-size:18px;padding:0 14px;border-radius:9px;border:1px solid #6b635a;background:#2a2724;color:inherit}input:focus-visible,button:focus-visible{outline:2px solid #e8c998;outline-offset:2px}
+button{width:100%;height:50px;margin-top:10px;border:0;border-radius:9px;background:#e8c998;color:#1d1b19;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.6}#st{min-height:52px;margin:10px 0 0}progress{width:100%;height:6px;accent-color:#e8c998}dl{margin:14px 0 0;color:#cfc7bc;font-size:14.5px}dt{font-weight:700;color:#f6f2ec}dd{margin:0 0 10px}
+</style></head><body><main><h1>우리집 둘러보기</h1><form id="f"><label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button id="go">들어가기</button></form><div id="st" role="status"></div><progress id="pr" max="1" value="0" hidden></progress>
+<dl><dt>휴대폰</dt><dd>왼쪽 동그라미로 걷고, 화면을 밀어 둘러봅니다. 문 앞에서 ‘문 · 점프’를 누르면 문이 열립니다.</dd><dt>컴퓨터</dt><dd>W A S D로 걷고, 방향키나 마우스로 둘러봅니다. 문 앞에서 스페이스바를 누르면 문이 열립니다.</dd></dl></main>
+<script>
+const CFG={"salt":"BsZB/YZXTw9QCoZF3Mi3Mg==","N":600000,"check":"u3XJY8NUgq6XkEvA4FmXKWgzcbD2zr34Clq2sgn/Ej4=","app":["a-9a114ed4f9.bin",15304612],"light":["l-b70975cbbd.bin",28545673]}
+const $=i=>document.getElementById(i),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),say=t=>$('st').textContent=t
+const open_=async(k,x)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:x.subarray(0,12)},k,x.subarray(12)))
+const gunzip=x=>new Response(new Blob([x]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+// encrypted files are kept on the device, so the next visit starts without downloading
+async function get([name,size],got){let c;try{c=await caches.open('home3d');for(const q of await c.keys())if(![CFG.app[0],CFG.light[0]].some(n=>q.url.endsWith(n)))await c.delete(q);const h=await c.match(name);if(h){const b=new Uint8Array(await h.arrayBuffer());if(b.length===size){got(size);return b}}}catch{}
+ const r=await fetch(name);if(!r.ok)throw Error('download');const o=new Uint8Array(size),d=r.body.getReader();let n=0;for(;;){const {done,value}=await d.read();if(done)break;o.set(value,n);n+=value.length;got(value.length)}if(n!==size)throw Error('download');try{await c?.put(name,new Response(o))}catch{}return o}
+const unpack=x=>{const n=new DataView(x.buffer,x.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(x.subarray(4,4+n)));let o=4+n;return Object.fromEntries(h.map(([k,l])=>{const v=x.subarray(o,o+l);o+=l;return [k,v]}))}
+$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;say('비밀번호를 확인하는 중…')
+ try{if(!window.crypto?.subtle||!window.DecompressionStream)throw Error('old')
+  const p=$('pw').value.normalize('NFC').toLowerCase().replace(/[\s-]/g,''),k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(CFG.salt),iterations:CFG.N},await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt'])
+  try{await open_(k,un(CFG.check))}catch{throw Error('pw')}
+  const all=CFG.app[1]+CFG.light[1];let n=0;$('pr').hidden=false;const got=v=>{n+=v;$('pr').value=n/all;say(`집을 불러오는 중… ${Math.round(n/1e6)} / ${Math.round(all/1e6)}MB`)}
+  const [a,l]=await Promise.all([get(CFG.app,got),get(CFG.light,got)]);say('여는 중…');await start(unpack(await open_(k,a)),unpack(await open_(k,l)))
+ }catch(x){$('go').disabled=false;$('pr').hidden=true;say(x.message==='pw'?'비밀번호가 맞지 않습니다. 다시 입력해 주세요.':x.message==='old'?'이 브라우저에서는 열 수 없습니다. 최신 크롬이나 사파리로 열어 주세요.':'불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.');if(x.message==='pw')$('pw').select();else console.error(x)}}
+async function start(A,L){const c=JSON.parse(new TextDecoder().decode(await gunzip(A.code))),u=n=>URL.createObjectURL(new Blob([A[n]],{type:'image/webp'})),as=c.assets
+ window.JADE_DATA=c.data;window.JADE_WORKER=c.worker;window.JADE_ASSETS={a:as.a.map(u),n:as.n.map(u),near:as.near.map(u),pano:Object.fromEntries(Object.entries(as.pano).map(([k,v])=>[k,v.map(u)]))}
+ // light worked out beforehand: each array was split into byte planes and packed
+ window.JADE_LIGHT=async h=>{const m=JSON.parse(new TextDecoder().decode(L.meta));if(h!==m.hash)return;const one=async([n,T,w])=>{const s=new Uint8Array(await gunzip(L[n])),N=s.length/w,o=new Uint8Array(s.length);for(let b=0;b<w;b++)for(let i=0,q=b*N;i<N;i++)o[i*w+b]=s[q+i];return new self[T](o.buffer)},r={};for(const k in m.f)r[k]=Array.isArray(m.f[k][0])?await Promise.all(m.f[k].map(one)):await one(m.f[k]);return r}
+ $('gs').textContent=c.css;document.body.innerHTML=c.body;const s=document.createElement('script');s.textContent=c.main;document.body.append(s)}
+</script></body></html>
